@@ -137,7 +137,7 @@ def test_sending_after_reading_others_text_still_asks(make):
         "read": tool("read", ran, untrusted=True, read_only=lambda a: True),
         "send": tool("send", ran, risk=Risk.RISKY, outward=True),
     }
-    link = Link(call("read"), call("send"), AUDIO, DONE)
+    link = Link(call("read"), call("send"), DONE, AUDIO, DONE)
     brain, _ = make(link, tools=tools)
     _, _, _, asked = run_turn(brain, text="read my mail")
     assert asked == ["send"]
@@ -146,7 +146,7 @@ def test_sending_after_reading_others_text_still_asks(make):
 
 def test_a_direct_send_does_not_ask(make):
     ran = []
-    link = Link(call("send"), AUDIO, DONE)
+    link = Link(call("send"), DONE, AUDIO, DONE)
     brain, _ = make(link, tools={"send": tool("send", ran, risk=Risk.RISKY, outward=True)})
     _, _, _, asked = run_turn(brain, text="send it")
     assert asked == [] and ran == [("send", "")]
@@ -160,7 +160,7 @@ def test_go_to_sleep(make):
 
 def test_no_tools_while_announcing(make):
     ran = []
-    link = Link(call("open_app"), AUDIO, DONE)
+    link = Link(call("open_app"), DONE, AUDIO, DONE)
     brain, _ = make(link, tools={"open_app": tool("open_app", ran)})
     run_turn(brain, text="reminder", tools=False)
     assert ran == []
@@ -208,7 +208,7 @@ def test_empty_properties_are_left_out_of_the_setup(make):
 def test_untrusted_text_leaves_the_link_after_the_follow_up(make):
     ran = []
     tools = {"read": tool("read", ran, untrusted=True, read_only=lambda a: True)}
-    link = Link(call("read"), AUDIO, DONE, AUDIO, DONE)
+    link = Link(call("read"), DONE, AUDIO, DONE, AUDIO, DONE)
     brain, assistant = make(link, tools=tools)
 
     async def nothing(*args):
@@ -231,3 +231,45 @@ def test_a_reminder_does_not_touch_the_conversation(make):
     run_turn(brain, text="reminder: drink water", tools=False)
     assert side.closed and not main.closed
     assert "drink" not in assistant.recent()
+
+
+def words(text):
+    return content(outputTranscription={"text": text})
+
+
+def test_speech_before_a_command_does_not_hide_the_answer(make):
+    # gemini-4-live: the turn that made the call ends first, the answer is a turn of its own
+    link = Link(words("Sure sir. "), call("joke"), words("One moment."), DONE, words("Ha!"), DONE)
+    brain, _ = make(link, tools={"joke": tool("joke", [])})
+    reply, *_ = run_turn(brain, text="tell me a joke")
+    assert reply.said == "Sure sir. One moment.Ha!"
+    assert not link._replies  # nothing waiting to be read out as the next answer
+
+
+def test_the_backup_model_answers_in_the_same_turn(make):
+    link = Link(words("Sure sir. "), call("joke"), words("Ha!"), DONE)
+    brain, _ = make(
+        link, tools={"joke": tool("joke", [])}, models=("gemini-3.1-flash-live-preview",)
+    )
+    reply, events, *_ = run_turn(brain, text="tell me a joke")
+    assert reply.said == "Sure sir. Ha!"
+    assert "error" not in [e["type"] for e in events]
+
+
+def test_a_goodbye_still_on_its_way_is_waited_for(make):
+    link = Link(call("go_to_sleep"), DONE, words("Bye sir."), DONE)
+    brain, _ = make(link)
+    reply, *_ = run_turn(brain, text="exit")
+    assert (reply.sleep, reply.said) == (True, "Bye sir.")
+
+
+def test_after_goodbye_the_next_question_gets_a_fresh_link(make):
+    old = Link(call("go_to_sleep"), words("Bye."), DONE, words("I am already stopping."), DONE)
+    fresh = Link(words("I am fine."), DONE)
+    brain, _ = make(old, fresh)
+
+    first, *_ = run_turn(brain, text="exit")
+    second, *_ = run_turn(brain, text="how are you")
+
+    assert old.closed
+    assert (first.said, second.said, second.sleep) == ("Bye.", "I am fine.", False)

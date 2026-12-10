@@ -81,6 +81,7 @@ class LiveBrain:
         self._lock = asyncio.Lock()
         self._benched_until = 0.0
         self._holds_untrusted = False  # the open link has read other people's text
+        self._answers_apart = False  # the model's answer to a tool call is a turn of its own
 
     @property
     def ready(self) -> bool:
@@ -117,6 +118,8 @@ class LiveBrain:
                 first = json.loads(await asyncio.wait_for(link.recv(), 8))
                 if "setupComplete" not in first:
                     raise ValueError("setup refused")
+                # gemini-3.x carries on in the same turn; gemini-4 ends it and starts another
+                self._answers_apart = not model.startswith("gemini-3")
                 return link
             except Exception as exc:  # any failure: try the next model
                 problem = exc
@@ -174,8 +177,9 @@ class LiveBrain:
             try:
                 await self._send_input(link, pcm, text)
                 reply = await self._collect(link, emit, confirm, play, tools, text, progress)
-                if older and not reply.untrusted:
-                    await self.close()  # the follow-up is over: forget what was read
+                if reply.sleep or (older and not reply.untrusted):
+                    # goodbye, or the follow-up to other people's text is over: start clean
+                    await self.close()
                 else:
                     self._holds_untrusted = reply.untrusted
                 return reply
@@ -235,7 +239,7 @@ class LiveBrain:
     ) -> LiveReply:
         heard: list[str] = []
         said: list[str] = []
-        sleep = shown = called = spoke = untrusted = False
+        sleep = shown = called = spoke = untrusted = owed = False
         tainted = self._assistant.tainted
 
         async def show_heard() -> None:
@@ -252,7 +256,7 @@ class LiveBrain:
                 log.info("live link will close soon")
             if request := message.get("toolCall"):
                 await show_heard()
-                called, spoke = True, False
+                called, spoke, owed = True, False, self._answers_apart
                 responses = []
                 for call in request.get("functionCalls", []):
                     progress.append(True)
@@ -292,8 +296,15 @@ class LiveBrain:
                 spoke = True
                 progress.append(True)
                 await emit({"type": "delta", "text": piece})
+            if not content.get("turnComplete"):
+                continue
+            if sleep and spoke:
+                break  # goodbye is said; the link is closed, so a second one is never heard
+            if owed:
+                owed = False  # only the turn that made the call has ended; the answer follows
+                continue
             # after a tool call, an empty "turn complete" only means the answer is still coming
-            if content.get("turnComplete") and (spoke or not called or sleep):
+            if spoke or not called or sleep or self._answers_apart:
                 break
 
         await show_heard()
