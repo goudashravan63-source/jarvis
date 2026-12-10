@@ -1,5 +1,8 @@
 // Microphone capture, speech playback queue, and the live levels that drive the reactor.
 const BINS = 64;
+// Streamed speech waits this long before it starts, so a late chunk is not heard as a break.
+const LEAD = 0.2;
+const REBUFFER = 0.4; // after a break, hold more: a line that was late once is often late again
 
 export function createAudio({ onFrame, onMicLost, onPlayingChange, onDrained }) {
   let ctx = null;
@@ -160,8 +163,9 @@ export function createAudio({ onFrame, onMicLost, onPlayingChange, onDrained }) 
     const source = audio.createBufferSource();
     source.buffer = buffer;
     source.connect(outAnalyser);
+    // nothing left to play: either a new answer, or this one ran dry
+    if (liveAt <= audio.currentTime) liveAt = audio.currentTime + (liveEnded ? LEAD : REBUFFER);
     liveEnded = false;
-    liveAt = Math.max(liveAt, audio.currentTime + 0.04);
     source.start(liveAt);
     liveAt += buffer.duration;
     live.add(source);
