@@ -5,7 +5,7 @@ import os
 
 import psutil
 
-from tools import desktop
+from tools import desktop, youtube
 from tools._ps import powershell
 from tools.registry import Risk, Tool, schema
 
@@ -37,7 +37,12 @@ def system_info() -> str:
     )
 
 
+_PLAYER = ("skip_ad", "full_screen", "exit_full_screen")  # on the open YouTube video
+
+
 def media(action: str, times: int = 1) -> str:
+    if action in _PLAYER:
+        return youtube.player(action)
     if action not in _MEDIA:
         raise ValueError(f"Unknown media action: {action}")
     for _ in range(max(1, min(times, 50))):
@@ -82,14 +87,17 @@ TOOLS = [
     ),
     Tool(
         name="media",
-        description="Volume and playback keys; one volume step is 2%.",
+        description="Volume (step 2%), playback, YouTube ad skip and full screen.",
         parameters=schema(
-            {"action": {"type": "string", "enum": list(_MEDIA)}, "times": {"type": "integer"}},
+            {
+                "action": {"type": "string", "enum": [*_MEDIA, *_PLAYER]},
+                "times": {"type": "integer"},
+            },
             "action",
         ),
         run=media,
         risk=lambda a: Risk.SAFE,
-        summary=lambda a: f"Press the {a.get('action', '')} key",
+        summary=lambda a: f"Media: {a.get('action', '').replace('_', ' ')}",
     ),
     Tool(
         name="brightness",

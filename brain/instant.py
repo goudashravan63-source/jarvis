@@ -34,6 +34,19 @@ _FIXED: list[tuple[str, Command]] = [
     ),
     (r"next (?:song|track)", Command("media", {"action": "next"}, "")),
     (r"previous (?:song|track)", Command("media", {"action": "previous"}, "")),
+    (
+        r"skip(?: (?:the|this|that))? (?:ad|ads|advert|advertisement)",
+        Command("media", {"action": "skip_ad"}, ""),
+    ),
+    (
+        r"(?:(?:keep|make|put)(?: (?:it|this|the video|that))?(?: (?:in|on|to))? |go )?"
+        r"full ?screen",
+        Command("media", {"action": "full_screen"}, ""),
+    ),
+    (
+        r"(?:exit|leave|close)(?: the)? full ?screen",
+        Command("media", {"action": "exit_full_screen"}, ""),
+    ),
     (r"take a screenshot", Command("screenshot", {}, "Screenshot saved, sir.")),
     (r"lock (?:the |my )?(?:laptop|computer|screen|pc)", Command("power", {"action": "lock"}, "")),
 ]

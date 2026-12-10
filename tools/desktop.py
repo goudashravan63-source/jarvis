@@ -81,6 +81,35 @@ def list_windows() -> list[Window]:
     return found
 
 
+class _Monitor(ctypes.Structure):
+    _fields_ = [
+        ("size", wintypes.DWORD),
+        ("screen", wintypes.RECT),
+        ("work", wintypes.RECT),
+        ("flags", wintypes.DWORD),
+    ]
+
+
+def is_full_screen(handle: int) -> bool:
+    """No title bar and covering the whole monitor, taskbar included."""
+    style = _user("GetWindowLongW", wintypes.LONG, wintypes.HWND, ctypes.c_int)(handle, -16)
+    if style & 0x00C00000 == 0x00C00000:
+        return False
+    box, monitor = wintypes.RECT(), _Monitor(size=ctypes.sizeof(_Monitor))
+    _user("GetWindowRect", wintypes.BOOL, wintypes.HWND, ctypes.c_void_p)(handle, ctypes.byref(box))
+    near = _user("MonitorFromWindow", wintypes.HANDLE, wintypes.HWND, wintypes.DWORD)(handle, 2)
+    info = _user("GetMonitorInfoW", wintypes.BOOL, wintypes.HANDLE, ctypes.c_void_p)
+    if not info(near, ctypes.byref(monitor)):
+        return False
+    screen = monitor.screen
+    return (
+        box.left <= screen.left
+        and box.top <= screen.top
+        and box.right >= screen.right
+        and box.bottom >= screen.bottom
+    )
+
+
 def close_window(handle: int) -> None:
     post = _user(
         "PostMessageW",
@@ -99,6 +128,8 @@ def focus_window(title: str) -> str:
         raise ValueError("Say which window.")
     for window in list_windows():
         if wanted in window.title.lower() or wanted == window.process.lower().removesuffix(".exe"):
+            if _user("GetForegroundWindow", wintypes.HWND)() == window.handle:
+                return f"Switched to {window.title}."  # an Alt tap would open its menu
             if _user("IsIconic", wintypes.BOOL, wintypes.HWND)(window.handle):
                 _user("ShowWindow", wintypes.BOOL, wintypes.HWND, ctypes.c_int)(window.handle, 9)
             press([0x12])  # a tap on Alt lets a background program change the focus
