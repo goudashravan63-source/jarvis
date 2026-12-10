@@ -1,0 +1,13 @@
+# Allow only what the image needs. Keys, personal files and history never reach Docker.
+*
+!pyproject.toml
+!uv.lock
+!app
+!brain
+!router
+!safety
+!tools
+!voice
+!ui/renderer
+**/__pycache__
+**/.env*

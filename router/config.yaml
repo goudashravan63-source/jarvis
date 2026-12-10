@@ -1,0 +1,51 @@
+# Jarvis LLM router — providers are tried top to bottom.
+# A provider whose key is missing from .env is skipped automatically.
+# Model IDs checked against official docs on 2026-12-09; re-check if a provider errors with 404.
+
+timeout_seconds: 60          # give up on a provider after this long (no answer started)
+
+cooldowns:                   # how long to bench a provider after it fails (seconds)
+  rate_limit: 60             # used only if the provider doesn't say when its limit resets
+  server: 30                 # 5xx errors, timeouts, no connection
+  auth: 3600                 # bad/expired key — fix .env, then restart the router
+
+providers:
+  - name: groq               # main fast brain
+    base_url: https://api.groq.com/openai/v1
+    model: openai/gpt-oss-120b
+    key_env: GROQ_API_KEY
+
+  - name: groq-small         # same key, its own free limit: used when the main one is full
+    base_url: https://api.groq.com/openai/v1
+    model: openai/gpt-oss-20b
+    key_env: GROQ_API_KEY
+
+  - name: gemini
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    model: gemini-3.5-flash-lite
+    key_env: GEMINI_API_KEY
+
+  - name: openrouter         # only :free models (small daily quota)
+    base_url: https://openrouter.ai/api/v1
+    model: nvidia/nemotron-3.5-lightning:free
+    key_env: OPENROUTER_API_KEY
+    daily_request_limit: 50    # free models: 50/day under $10 credit (docs, 2026-12-09); warn at 80%
+
+  - name: mistral
+    base_url: https://api.mistral.ai/v1
+    model: mistral-small-latest
+    key_env: MISTRAL_API_KEY
+
+  - name: cerebras           # trial credits only (expire after 30 days)
+    base_url: https://api.cerebras.ai/v1
+    model: gpt-oss-120b
+    key_env: CEREBRAS_API_KEY
+
+  - name: xai                # paid credits only
+    base_url: https://api.x.ai/v1
+    model: grok-4.7
+    key_env: XAI_API_KEY
+
+  - name: ollama             # local, offline last resort — no key needed
+    base_url: http://localhost:11434/v1
+    model: qwen3.5:4b

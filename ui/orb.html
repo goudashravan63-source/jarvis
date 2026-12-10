@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Jarvis orb</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+  /* the outer ring drags the orb; the middle opens Jarvis */
+  #ring { position: absolute; inset: 8px; border-radius: 50%; -webkit-app-region: drag;
+    background: radial-gradient(circle, #0b1220 55%, transparent 56%);
+    border: 3px solid var(--c); box-shadow: 0 0 12px var(--c), inset 0 0 10px var(--c); }
+  #core { position: absolute; inset: 26px; border-radius: 50%; -webkit-app-region: no-drag; cursor: pointer;
+    background: radial-gradient(circle, #fff 0, var(--c) 45%, transparent 72%); }
+  body { --c: #3b6fd4; }
+  body[data-state="idle"] { opacity: .75; }
+  body[data-state="listening"] { --c: #7de3ff; }
+  body[data-state="thinking"] { --c: #ffb347; }
+  body[data-state="speaking"] { --c: #56f0a8; }
+  body:not([data-state="idle"]) #core { animation: beat 1s ease-in-out infinite; }
+  body[data-state="speaking"] #core { animation-duration: .5s; }
+  @keyframes beat { 50% { transform: scale(1.35); } }
+</style>
+<body data-state="idle">
+<div id="ring"></div>
+<div id="core" title="Open Jarvis"></div>
+<script>
+  document.getElementById('core').onclick = () => { location.hash = 'show'; setTimeout(() => { location.hash = ''; }, 100); };
+</script>

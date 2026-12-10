@@ -1,0 +1,16 @@
+# docker compose up --build   then open   http://localhost:8766/?token=YOUR_JARVIS_TOKEN
+services:
+  jarvis:
+    build: .
+    env_file: .env # your keys stay on this computer; they are not copied into the image
+    environment:
+      JARVIS_HOST: 0.0.0.0
+      OLLAMA_BASE_URL: http://host.docker.internal:11434/v1 # Ollama runs on the computer itself
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - "127.0.0.1:8766:8766" # this computer only, never the network
+    volumes:
+      - ./data:/jarvis/data # your profile and memory
+      - ./logs:/jarvis/logs
+    restart: unless-stopped

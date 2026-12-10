@@ -1,0 +1,38 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Runtime data
+logs/
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Cloned upstream (own git repo, pinned to tag v1.0.0)
+hermes-agent/
+
+# Personal runtime data (usage stats, memory)
+data/
+
+# Interface libraries (reinstall with: cd ui; npm install)
+node_modules/
+
+# Written by Jarvis on each machine: lets only this extension talk to it
+extension/token.json
+
+# Private notes about the owner and the project: on this computer only
+CLAUDE.md
+PLAN.md
+WORKFLOW.md
+docs/superpowers/

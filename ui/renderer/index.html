@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+  <title>Jarvis</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-state="idle" data-online="false">
+  <canvas id="reactor" aria-hidden="true"></canvas>
+
+  <header>
+    <h1>JARVIS</h1>
+    <ul id="status" aria-label="Status">
+      <li id="st-conn">Connecting</li>
+      <li id="st-voice" hidden></li>
+      <li id="st-wake" hidden></li>
+    </ul>
+  </header>
+
+  <aside id="actions" aria-label="Actions">
+    <h2>Actions</h2>
+    <p class="empty">What Jarvis does on this laptop shows up here.</p>
+    <ol id="feed" aria-live="polite"></ol>
+  </aside>
+
+  <main>
+    <div id="stage">
+      <button id="core" type="button" aria-label="Talk to Jarvis"></button>
+    </div>
+    <p id="caption" aria-live="polite">Connecting to Jarvis</p>
+    <p id="latency"></p>
+
+    <div id="confirm" role="alertdialog" aria-labelledby="confirm-summary" aria-describedby="confirm-detail" tabindex="-1" hidden>
+      <p class="ask">Needs your yes</p>
+      <h2 id="confirm-summary"></h2>
+      <pre id="confirm-detail" tabindex="0"></pre>
+      <div class="choices">
+        <button id="confirm-no" type="button">No, cancel</button>
+        <button id="confirm-yes" type="button">Yes, do it</button>
+      </div>
+    </div>
+
+    <form id="composer" autocomplete="off">
+      <button id="mic" type="button" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="9" y="3" width="6" height="11" rx="3"/>
+          <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>
+          <path class="slash" d="M4 4l16 16"/>
+        </svg>
+        <span id="mic-label">Mic on</span>
+      </button>
+      <input id="text" type="text" placeholder="Type to Jarvis" aria-label="Message to Jarvis" maxlength="4000">
+      <button id="send" type="submit" disabled>Send</button>
+    </form>
+  </main>
+
+  <section id="talk" aria-label="Conversation">
+    <h2>Conversation</h2>
+    <p class="empty">Say “Hey Jarvis”, press the core, or type below.</p>
+    <div id="log" role="log" tabindex="0"></div>
+  </section>
+</body>
+</html>
